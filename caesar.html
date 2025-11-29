@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>تشفير قيصر — بسيط</title>
+  <style>
+    :root { --maxw:720px; }
+    body { font-family: system-ui, Arial; direction: rtl; max-width:var(--maxw); margin:28px auto; padding:16px; color:#111; }
+    h1 { text-align:center; margin-bottom:10px; }
+    textarea { width:100%; min-height:120px; padding:10px; box-sizing:border-box; font-size:15px; margin:8px 0; }
+    input[type="number"] { width:100%; padding:8px; box-sizing:border-box; }
+    .row { display:flex; gap:8px; margin:8px 0; flex-wrap:wrap; }
+    .col { flex:1; min-width:120px; }
+    button { padding:8px 12px; cursor:pointer; }
+    .panel { border:1px solid #e0e0e0; padding:12px; border-radius:8px; background:#fbfbfb; margin:10px 0; }
+    small { color:#555; display:block; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <h1>تشفير قيصر (Caesar Cipher)</h1>
+
+  <div class="panel">
+    <label>النص:</label>
+    <textarea id="input" placeholder="اكتب النص هنا"></textarea>
+
+    <div class="row">
+      <div class="col">
+        <label>مفتاح الإزاحة:</label>
+        <input id="shift" type="number" value="3" />
+      </div>
+
+      <div class="col" style="display:flex; align-items:end; gap:8px;">
+        <button id="enc">تشفير</button>
+        <button id="dec">فك التشفير</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <button id="auto">تعيين الإزاحة تلقائياً</button>
+      <button id="bruteforce">تجربة جميع الإزاحات</button>
+    </div>
+
+    <label>النتيجة:</label>
+    <textarea id="output" readonly></textarea>
+
+    <div class="row">
+      <button id="copy">نسخ</button>
+      <button id="swap">استبدال</button>
+      <button id="clear">مسح</button>
+    </div>
+  </div>
+
+<script>
+function mod(n, m){ return ((n % m) + m) % m; }
+
+function shiftChar(ch, shift){
+  const code = ch.charCodeAt(0);
+
+  if(code >= 97 && code <= 122){
+    return String.fromCharCode(mod(code - 97 + shift, 26) + 97);
+  }
+  if(code >= 65 && code <= 90){
+    return String.fromCharCode(mod(code - 65 + shift, 26) + 65);
+  }
+  if(code >= 48 && code <= 57){
+    return String.fromCharCode(mod(code - 48 + shift, 10) + 48);
+  }
+  return ch;
+}
+
+function caesar(text, shift){
+  let out = "";
+  for(let ch of text) out += shiftChar(ch, shift);
+  return out;
+}
+
+const input = document.getElementById('input');
+const output = document.getElementById('output');
+const shiftEl = document.getElementById('shift');
+
+document.getElementById('enc').onclick = () => {
+  output.value = caesar(input.value, parseInt(shiftEl.value));
+};
+document.getElementById('dec').onclick = () => {
+  output.value = caesar(input.value, -parseInt(shiftEl.value));
+};
+
+document.getElementById('clear').onclick = () => {
+  input.value = "";
+  output.value = "";
+  shiftEl.value = 3;
+};
+
+document.getElementById('copy').onclick = async () => {
+  await navigator.clipboard.writeText(output.value);
+  alert("تم النسخ");
+};
+
+document.getElementById('swap').onclick = () => {
+  const t = input.value;
+  input.value = output.value;
+  output.value = t;
+};
+
+document.getElementById('bruteforce').onclick = () => {
+  let result = "";
+  for(let s = 1; s <= 25; s++){
+    result += s + " : " + caesar(input.value, -s) + "\n";
+  }
+  output.value = result;
+};
+
+document.getElementById('auto').onclick = () => {
+  const txt = input.value;
+  if(!txt) return alert("ادخلي النص أولاً");
+
+  const commonWords = ["the","and","to","is","in","you","for","this","that"]; 
+  let bestShift = 0, bestScore = 0, bestText = "";
+
+  for(let s = 1; s <= 25; s++){
+    const decrypted = caesar(txt, -s).toLowerCase();
+    let score = 0;
+    commonWords.forEach(w=>{
+      if(decrypted.includes(w)) score++;
+    });
+    if(score > bestScore){
+      bestScore = score;
+      bestShift = s;
+      bestText = decrypted;
+    }
+  }
+
+  if(bestShift === 0){
+    alert("لم أستطع تحديد الإزاحة بدقة — جرّبي زر تجربة الإزاحات");
+    return;
+  }
+
+  shiftEl.value = bestShift;
+  output.value = bestText;
+  alert("تم اكتشاف الإزاحة: " + bestShift);
+};
+</script>
+</body>
+</html>
